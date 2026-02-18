@@ -116,7 +116,16 @@ function saveCreds(u,k){localStorage.setItem('nm_supabase',JSON.stringify({url:u
 function clearCreds(){localStorage.removeItem('nm_supabase')}
 
 var saved=loadCreds();
-if(saved){document.getElementById('input-url').value=saved.url;document.getElementById('input-key').value=saved.key;handleConnect();}
+// URLハッシュから接続情報を読み取り: #url=...&key=...
+var hashParams={};
+if(window.location.hash){
+  window.location.hash.slice(1).split('&').forEach(function(p){var kv=p.split('=');if(kv.length===2)hashParams[decodeURIComponent(kv[0])]=decodeURIComponent(kv[1]);});
+}
+if(hashParams.url&&hashParams.key){
+  document.getElementById('input-url').value=hashParams.url;
+  document.getElementById('input-key').value=hashParams.key;
+  handleConnect();
+} else if(saved){document.getElementById('input-url').value=saved.url;document.getElementById('input-key').value=saved.key;handleConnect();}
 
 function handleConnect(){
   var url=document.getElementById('input-url').value.replace(/\/$/,''),key=document.getElementById('input-key').value.trim();
