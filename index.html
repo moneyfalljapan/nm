@@ -11,10 +11,13 @@
 :root{--dark:#1A1D1F;--dark-surface:#262729;--dark-border:#3A3B3D;--dark-text:#FFF;--dark-text-sub:rgba(255,255,255,.70);--dark-text-label:rgba(255,255,255,.50);--bg:#C8D3D5;--surface:#FFF;--surface-alt:#F0F0F0;--border:#D4DADC;--lime:#CCFF00;--lime-hover:#B8E600;--green:#00C805;--red:#FF3B30;--text:#1A1D1F;--text-sub:rgba(26,29,31,.60);--radius:12px;--radius-sm:8px;--radius-pill:100px;--font:'Inter','Noto Sans JP',-apple-system,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}html{-webkit-font-smoothing:antialiased}body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
 ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
-.header{height:64px;padding:0 32px;display:flex;align-items:center;justify-content:space-between;background:var(--dark);position:sticky;top:0;z-index:50}
-.header-left{display:flex;align-items:center;gap:28px}.logo{font-size:24px;font-weight:900;color:var(--lime);letter-spacing:-.03em}
-.nav{display:flex;gap:2px}.nav-btn{background:none;border:none;color:var(--dark-text-sub);font-size:14px;font-weight:500;padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;font-family:var(--font)}.nav-btn:hover{color:#fff}.nav-btn.active{color:#fff;background:rgba(255,255,255,.12);font-weight:600}
-.header-right{display:flex;align-items:center;gap:10px}
+.header{padding:0;background:var(--dark);position:sticky;top:0;z-index:50}
+.header-top{height:48px;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:22px;font-weight:900;color:var(--lime);letter-spacing:-.03em}
+.header-actions{display:flex;align-items:center;gap:8px}
+.nav-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 20px 10px}
+.nav-wrap::-webkit-scrollbar{display:none}
+.nav{display:flex;gap:2px;white-space:nowrap}.nav-btn{background:none;border:none;color:var(--dark-text-sub);font-size:13px;font-weight:500;padding:6px 14px;border-radius:var(--radius-pill);cursor:pointer;font-family:var(--font);flex-shrink:0}.nav-btn:hover{color:#fff}.nav-btn.active{color:#fff;background:rgba(255,255,255,.12);font-weight:600}
 .month-select{background:rgba(255,255,255,.1);color:var(--dark-text-sub);border:1px solid rgba(255,255,255,.15);border-radius:var(--radius-pill);padding:6px 14px;font-size:13px;font-family:var(--font);font-weight:500;cursor:pointer;outline:none}.month-select option{background:var(--dark);color:#fff}
 .btn-primary{background:var(--lime);color:var(--dark);border:none;padding:8px 20px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font)}.btn-primary:hover{background:var(--lime-hover)}
 .btn-icon{background:none;border:1px solid rgba(255,255,255,.2);color:var(--dark-text-sub);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}.btn-icon:hover{border-color:rgba(255,255,255,.4)}
@@ -72,7 +75,7 @@ main{max-width:1000px;margin:0 auto;padding:32px 28px 64px}
 .drag-overlay{position:fixed;inset:0;background:rgba(204,255,0,.08);border:2px dashed var(--green);z-index:999;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--green);font-weight:700;backdrop-filter:blur(3px)}
 .hidden{display:none}
 
-@media(max-width:640px){.header{padding:0 14px;height:56px}.nav-btn{padding:5px 10px;font-size:12px}main{padding:18px 14px 40px}.hero-value{font-size:36px}.stat-strip{grid-template-columns:repeat(2,1fr)}.compare-grid{grid-template-columns:1fr}.tbl th,.tbl td{padding:10px 14px}.race-row{padding:10px 14px}}
+@media(max-width:640px){main{padding:18px 14px 40px}.hero-value{font-size:36px}.stat-strip{grid-template-columns:repeat(2,1fr)}.compare-grid{grid-template-columns:1fr}.tbl th,.tbl td{padding:10px 14px;font-size:12px}.race-row{padding:10px 14px}.modal{padding:24px 20px}}
 </style>
 </head>
 <body>
@@ -89,12 +92,15 @@ main{max-width:1000px;margin:0 auto;padding:32px 28px 64px}
 </div>
 <div id="app-screen" style="display:none">
   <header class="header">
-    <div class="header-left"><span class="logo">nm</span><nav class="nav" id="nav-tabs"></nav></div>
-    <div class="header-right">
-      <select class="month-select" id="month-filter" onchange="handleMonthFilter()"></select>
-      <label class="btn-primary">インポート<input type="file" accept=".json" class="hidden" onchange="handleFileInput(event)"></label>
-      <button class="btn-icon" onclick="disconnect()" title="接続解除">&#9881;</button>
+    <div class="header-top">
+      <span class="logo">nm</span>
+      <div class="header-actions">
+        <select class="month-select" id="month-filter" onchange="handleMonthFilter()"></select>
+        <label class="btn-primary">インポート<input type="file" accept=".json" class="hidden" onchange="handleFileInput(event)"></label>
+        <button class="btn-icon" onclick="disconnect()" title="接続解除">&#9881;</button>
+      </div>
     </div>
+    <div class="nav-wrap"><nav class="nav" id="nav-tabs"></nav></div>
   </header>
   <main id="main-content"></main>
 </div>
