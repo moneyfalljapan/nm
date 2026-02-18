@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>nm - 競馬収支管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+JP:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--dark:#1A1D1F;--dark-surface:#262729;--dark-border:#3A3B3D;--dark-text:#FFF;--dark-text-sub:rgba(255,255,255,.70);--dark-text-label:rgba(255,255,255,.50);--bg:#C8D3D5;--surface:#FFF;--surface-alt:#F0F0F0;--border:#D4DADC;--lime:#CCFF00;--lime-hover:#B8E600;--green:#00C805;--red:#FF3B30;--text:#1A1D1F;--text-sub:rgba(26,29,31,.60);--radius:12px;--radius-sm:8px;--radius-pill:100px;--font:'Inter','Noto Sans JP',-apple-system,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}html{-webkit-font-smoothing:antialiased}body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.header{height:64px;padding:0 32px;display:flex;align-items:center;justify-content:space-between;background:var(--dark);position:sticky;top:0;z-index:50}
+.header-left{display:flex;align-items:center;gap:28px}.logo{font-size:24px;font-weight:900;color:var(--lime);letter-spacing:-.03em}
+.nav{display:flex;gap:2px}.nav-btn{background:none;border:none;color:var(--dark-text-sub);font-size:14px;font-weight:500;padding:8px 16px;border-radius:var(--radius-pill);cursor:pointer;font-family:var(--font)}.nav-btn:hover{color:#fff}.nav-btn.active{color:#fff;background:rgba(255,255,255,.12);font-weight:600}
+.header-right{display:flex;align-items:center;gap:10px}
+.month-select{background:rgba(255,255,255,.1);color:var(--dark-text-sub);border:1px solid rgba(255,255,255,.15);border-radius:var(--radius-pill);padding:6px 14px;font-size:13px;font-family:var(--font);font-weight:500;cursor:pointer;outline:none}.month-select option{background:var(--dark);color:#fff}
+.btn-primary{background:var(--lime);color:var(--dark);border:none;padding:8px 20px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font)}.btn-primary:hover{background:var(--lime-hover)}
+.btn-icon{background:none;border:1px solid rgba(255,255,255,.2);color:var(--dark-text-sub);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}.btn-icon:hover{border-color:rgba(255,255,255,.4)}
+main{max-width:1000px;margin:0 auto;padding:32px 28px 64px}
+.hero{margin-bottom:28px}.hero-label{font-size:13px;color:var(--text-sub);font-weight:600;margin-bottom:2px}.hero-value{font-size:52px;font-weight:900;letter-spacing:-.035em;line-height:1.05}.hero-sub{font-size:15px;font-weight:500;margin-top:8px;color:var(--text)}
+.stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px}
+.stat-cell{background:var(--surface);padding:20px}.stat-cell-label{font-size:12px;color:var(--text-sub);font-weight:600;margin-bottom:6px}.stat-cell-value{font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--text)}.stat-cell-sub{font-size:12px;color:var(--text-sub);margin-top:3px}
+.card{background:var(--surface);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}.card-header{padding:22px 28px 0}.card-title{font-size:17px;font-weight:700;color:var(--text)}.card-body{padding:18px 28px 24px}.card-flush{padding:0}
+.chart-wrap{position:relative;height:240px}.chart-wrap-sm{height:180px}
+.tbl{width:100%;border-collapse:collapse}.tbl th{text-align:left;padding:13px 28px;font-size:12px;font-weight:600;color:var(--text-sub);border-bottom:1px solid var(--border)}.tbl td{padding:14px 28px;font-size:14px;color:var(--text);font-variant-numeric:tabular-nums;border-bottom:1px solid var(--surface-alt)}.tbl tr:last-child td{border-bottom:none}.tbl tr:hover td{background:var(--surface-alt)}.tbl .r{text-align:right}.tbl .bold{font-weight:600}
+.c-green{color:var(--green)}.c-red{color:var(--red)}.c-lime{color:var(--lime)}.c-muted{color:var(--text-sub)}
+
+.race-row{display:flex;align-items:center;padding:14px 28px;border-bottom:1px solid var(--surface-alt)}.race-row:last-child{border-bottom:none}.race-row:hover{background:var(--surface-alt)}.race-row.hit{background:rgba(0,200,5,.03)}.race-row.skip{opacity:.45}
+.race-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-right:16px}.race-dot.hit{background:var(--green)}.race-dot.miss{background:var(--border)}.race-dot.skip{background:var(--text-sub)}
+.race-left{flex:1;min-width:0}.race-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}.race-meta{font-size:12px;color:var(--text-sub);display:flex;gap:10px;flex-wrap:wrap}.race-right{text-align:right;flex-shrink:0;margin-left:16px}.race-pnl{font-size:16px;font-weight:800}.race-detail{font-size:12px;color:var(--text-sub);margin-top:1px}
+.hit-badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:var(--radius-pill);background:rgba(0,200,5,.12);color:var(--green);margin-left:6px}
+
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}.compare-cell{background:var(--surface);padding:22px}.compare-label{font-size:12px;font-weight:600;color:var(--text-sub);margin-bottom:8px}.compare-value{font-size:30px;font-weight:900;letter-spacing:-.03em}.compare-sub{font-size:12px;color:var(--text-sub);margin-top:4px}
+
+.setup-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;background:var(--dark)}.setup-card{background:var(--surface);border-radius:16px;padding:48px 40px;width:420px;max-width:100%}.setup-logo{font-size:44px;font-weight:900;color:var(--dark);letter-spacing:-.05em;text-align:center;margin-bottom:4px}.setup-sub{text-align:center;color:var(--text-sub);font-size:14px;margin-bottom:36px}
+.input-group{margin-bottom:18px}.input-label{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;display:block}.input-field{width:100%;background:var(--surface-alt);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;font-size:15px;font-family:var(--font);outline:none}.input-field:focus{border-color:var(--dark)}
+.connect-btn{width:100%;background:var(--lime);color:var(--dark);border:none;padding:14px;border-radius:var(--radius-pill);font-size:16px;font-weight:700;cursor:pointer;font-family:var(--font);margin-top:8px}.connect-btn:hover{background:var(--lime-hover)}.connect-btn:disabled{background:var(--surface-alt);color:var(--text-sub);cursor:not-allowed}
+.error-box{font-size:13px;color:var(--red);background:rgba(255,59,48,.08);padding:10px 14px;border-radius:var(--radius-sm);margin-bottom:14px}
+.setup-help{margin-top:28px;font-size:12px;color:var(--text-sub);line-height:1.8}
+
+.toast{position:fixed;top:76px;right:28px;padding:14px 22px;border-radius:10px;font-size:14px;font-weight:600;z-index:200}.toast-success{background:var(--green);color:#fff}.toast-error{background:var(--red);color:#fff}
+.progress-bar{position:fixed;top:76px;right:28px;background:var(--surface);border:1px solid var(--border);padding:14px 20px;border-radius:10px;font-size:13px;z-index:200;color:var(--text);min-width:240px}.progress-track{margin-top:8px;background:var(--surface-alt);border-radius:4px;height:4px;overflow:hidden}.progress-fill{height:100%;background:var(--green);border-radius:4px;transition:width .15s}
+
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:40vh;gap:10px}.empty-title{font-size:18px;font-weight:700}.empty-desc{font-size:14px;color:var(--text-sub);text-align:center;line-height:1.8}
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--surface);border-radius:16px;width:520px;max-width:100%;max-height:85vh;overflow-y:auto;padding:32px}
+.modal-title{font-size:20px;font-weight:800;margin-bottom:4px}
+.modal-sub{font-size:13px;color:var(--text-sub);margin-bottom:24px}
+.modal-section{font-size:13px;font-weight:700;color:var(--text-sub);margin:20px 0 10px}
+.modal-row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.modal-row label{font-size:12px;font-weight:600;color:var(--text-sub);min-width:60px;flex-shrink:0}
+.modal-input{background:var(--surface-alt);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;font-size:14px;font-family:var(--font);outline:none;flex:1;min-width:0}
+.modal-input:focus{border-color:var(--dark)}
+.modal-input-sm{width:90px;flex:none}
+.modal-check{width:18px;height:18px;accent-color:var(--green);cursor:pointer}
+.modal-ticket{background:var(--surface-alt);border-radius:var(--radius-sm);padding:14px;margin-bottom:8px}
+.modal-ticket-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.modal-ticket-title{font-size:13px;font-weight:700}
+.modal-ticket-del{background:none;border:none;color:var(--red);font-size:12px;font-weight:600;cursor:pointer;font-family:var(--font);padding:4px 8px;border-radius:var(--radius-sm)}
+.modal-ticket-del:hover{background:rgba(255,59,48,.08)}
+.modal-actions{display:flex;gap:10px;margin-top:24px}
+.modal-btn-save{background:var(--lime);color:var(--dark);border:none;padding:12px 28px;border-radius:var(--radius-pill);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);flex:1}
+.modal-btn-save:hover{background:var(--lime-hover)}
+.modal-btn-cancel{background:var(--surface-alt);color:var(--text);border:none;padding:12px 28px;border-radius:var(--radius-pill);font-size:14px;font-weight:500;cursor:pointer;font-family:var(--font)}
+.modal-btn-cancel:hover{background:var(--border)}
+.modal-btn-add{background:none;border:1px dashed var(--border);color:var(--text-sub);padding:10px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);width:100%;margin-bottom:8px}
+.modal-btn-add:hover{border-color:var(--text-sub)}
+
+.drag-overlay{position:fixed;inset:0;background:rgba(204,255,0,.08);border:2px dashed var(--green);z-index:999;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--green);font-weight:700;backdrop-filter:blur(3px)}
+.hidden{display:none}
+
+@media(max-width:640px){.header{padding:0 14px;height:56px}.nav-btn{padding:5px 10px;font-size:12px}main{padding:18px 14px 40px}.hero-value{font-size:36px}.stat-strip{grid-template-columns:repeat(2,1fr)}.compare-grid{grid-template-columns:1fr}.tbl th,.tbl td{padding:10px 14px}.race-row{padding:10px 14px}}
+</style>
+</head>
+<body>
+<div id="setup-screen" class="setup-wrap">
+  <div class="setup-card">
+    <div class="setup-logo">nm</div>
+    <div class="setup-sub">Supabase接続設定</div>
+    <div id="setup-error"></div>
+    <div class="input-group"><label class="input-label">Project URL</label><input id="input-url" class="input-field" placeholder="https://xxxxx.supabase.co"></div>
+    <div class="input-group"><label class="input-label">Anon Key</label><input id="input-key" class="input-field" type="password" placeholder="eyJhbGciOiJI..."></div>
+    <button id="connect-btn" class="connect-btn" onclick="handleConnect()">接続</button>
+    <div class="setup-help">1. supabase.com でプロジェクト作成<br>2. SQL Editorでテーブル作成<br>3. Settings → API からURLとanon keyをコピー</div>
+  </div>
+</div>
+<div id="app-screen" style="display:none">
+  <header class="header">
+    <div class="header-left"><span class="logo">nm</span><nav class="nav" id="nav-tabs"></nav></div>
+    <div class="header-right">
+      <select class="month-select" id="month-filter" onchange="handleMonthFilter()"></select>
+      <label class="btn-primary">インポート<input type="file" accept=".json" class="hidden" onchange="handleFileInput(event)"></label>
+      <button class="btn-icon" onclick="disconnect()" title="接続解除">&#9881;</button>
+    </div>
+  </header>
+  <main id="main-content"></main>
+</div>
+<div id="toast-container"></div>
+<div id="modal-container"></div>
+<div id="drag-overlay" class="drag-overlay" style="display:none">JSONファイルをドロップ</div>
+<script>
+var supaUrl='',supaKey='',allRaces=[],currentView='dashboard',selectedMonth=null,charts={};
+var TABS=[{id:'dashboard',label:'収支概要'},{id:'daily',label:'日別'},{id:'monthly',label:'月別'},{id:'course',label:'競馬場別'},{id:'races',label:'レース一覧'},{id:'prediction',label:'予想成績'},{id:'star',label:'穴馬分析'},{id:'score',label:'スコア分析'}];
+
+function supaFetch(p,o){o=o||{};var h={apikey:supaKey,Authorization:'Bearer '+supaKey,'Content-Type':'application/json',Prefer:'return=representation'};if(o.headers)for(var k in o.headers)h[k]=o.headers[k];return fetch(supaUrl+'/rest/v1/'+p,{method:o.method||'GET',headers:h,body:o.body||undefined}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(r.status+': '+t)});return r.text().then(function(t){return t?JSON.parse(t):null})});}
+function supaSelect(t,q){return supaFetch(t+'?'+(q||''));}
+function supaUpsert(t,d,c){return supaFetch(t+'?on_conflict='+c,{method:'POST',headers:{Prefer:'return=representation,resolution=merge-duplicates'},body:JSON.stringify(d)});}
+function supaInsert(t,d){return supaFetch(t,{method:'POST',body:JSON.stringify(d)});}
+function supaDelete(t,q){return supaFetch(t+'?'+q,{method:'DELETE'});}
+
+function loadCreds(){try{return JSON.parse(localStorage.getItem('nm_supabase'))}catch(e){return null}}
+function saveCreds(u,k){localStorage.setItem('nm_supabase',JSON.stringify({url:u,key:k}))}
+function clearCreds(){localStorage.removeItem('nm_supabase')}
+
+var saved=loadCreds();
+if(saved){document.getElementById('input-url').value=saved.url;document.getElementById('input-key').value=saved.key;handleConnect();}
+
+function handleConnect(){
+  var url=document.getElementById('input-url').value.replace(/\/$/,''),key=document.getElementById('input-key').value.trim();
+  if(!url||!key)return;var btn=document.getElementById('connect-btn');btn.disabled=true;btn.textContent='接続中...';document.getElementById('setup-error').innerHTML='';supaUrl=url;supaKey=key;
+  supaSelect('races','select=id&limit=1').then(function(){saveCreds(url,key);document.getElementById('setup-screen').style.display='none';document.getElementById('app-screen').style.display='';initApp();}).catch(function(e){document.getElementById('setup-error').innerHTML='<div class="error-box">接続失敗: '+e.message+'</div>';btn.disabled=false;btn.textContent='接続';});
+}
+function disconnect(){clearCreds();supaUrl='';supaKey='';allRaces=[];destroyCharts();document.getElementById('app-screen').style.display='none';document.getElementById('setup-screen').style.display='';document.getElementById('connect-btn').disabled=false;document.getElementById('connect-btn').textContent='接続';}
+function initApp(){renderNav();setupDragDrop();loadAllData();}
+
+function loadAllData(){
+  document.getElementById('main-content').innerHTML='<div class="empty" style="min-height:30vh"><div style="color:var(--text-sub)">読み込み中...</div></div>';
+  supaSelect('races','select=*,horse_predictions(*),tickets(*),star_hit_logs(*)&order=date.asc,race_name.asc').then(function(data){
+    allRaces=data||[];
+    console.log('nm loaded:',allRaces.length,'races');
+    if(allRaces.length>0){
+      var r0=allRaces[0];
+      console.log('sample race:',r0.race_name,'has_betting:',r0.has_betting,'hp:',
+        (r0.horse_predictions||[]).length,'tk:',(r0.tickets||[]).length,'sl:',(r0.star_hit_logs||[]).length);
+    }
+    updateMonthFilter();renderView();
+  }).catch(function(e){showToast('読み込み失敗: '+e.message,'error');console.error('load error:',e);allRaces=[];updateMonthFilter();renderView();});
+}
+
+// ── Import (br_export_spec対応) ──
+function importJSON(file){
+  file.text().then(function(text){
+    var json=JSON.parse(text);
+    var preds=json.predictions||[];
+    var bets=json.bettingByRace||[];
+    if(!preds.length&&!bets.length){showToast('データが見つかりません','error');return;}
+    // bettingByRaceをpredictionKeyでマップ
+    var betMap={};bets.forEach(function(b){betMap[b.predictionKey]=b;});
+    // bettingByRaceにあってpredictionsに無いものを追加
+    var predKeySet={};preds.forEach(function(p){predKeySet[p.predictionKey]=true;});
+    bets.forEach(function(b){
+      if(!predKeySet[b.predictionKey]){
+        preds.push({predictionKey:b.predictionKey,raceName:b.raceName,raceDate:b.date,course:(b.raceName||'').split('_')[0]||null,predictions:[]});
+        predKeySet[b.predictionKey]=true;
+      }
+    });
+    // ── 同期: ファイルに無いレースをDBから削除 ──
+    var importKeys=Object.keys(predKeySet);
+    supaSelect('races','select=id,prediction_key').then(function(existing){
+      existing=existing||[];
+      var staleIds=existing.filter(function(r){return importKeys.indexOf(r.prediction_key)<0;}).map(function(r){return r.id;});
+      var delPromise=Promise.resolve();
+      if(staleIds.length){
+        // 子テーブルはCASCADE削除される
+        delPromise=supaFetch('races?id=in.('+staleIds.join(',')+')',{method:'DELETE'});
+      }
+      return delPromise.then(function(){
+        if(staleIds.length)console.log('nm: deleted',staleIds.length,'stale races');
+        return doImport(preds,betMap);
+      });
+    }).catch(function(e){
+      console.warn('stale cleanup failed, proceeding:',e);
+      doImport(preds,betMap);
+    });
+  }).catch(function(e){hideProgress();showToast('インポート失敗: '+e.message,'error');});
+}
+
+function doImport(preds,betMap){
+    var total=preds.length;showProgress(0,total);
+    var idx=0,added=0,skipped=0;
+    function next(){
+      if(idx>=total){hideProgress();showToast(added+'件インポート完了（'+skipped+'件スキップ）','success');loadAllData();return;}
+      var p=preds[idx];idx++;showProgress(idx,total);
+      var b=betMap[p.predictionKey];
+      var rr=p.raceResult||{};
+      var dateStr=p.raceDate||(b?b.date:null)||'2026-01-01';
+      // bettingByRaceからも結果取得
+      var r1st=rr.result1st||(b&&b.result?b.result['1']:null);
+      var r2nd=rr.result2nd||(b&&b.result?b.result['2']:null);
+      var r3rd=rr.result3rd||(b&&b.result?b.result['3']:null);
+      var row={
+        prediction_key:p.predictionKey,race_name:p.raceName,date:dateStr,course:p.course||null,surface:p.surface||null,distance:p.distance||null,
+        result_1st:r1st,result_2nd:r2nd,result_3rd:r3rd,
+        hit_1st:!!rr.hit1st,hit_umaren:!!rr.hitUmaren,hit_umatan:!!rr.hitUmatan,
+        has_betting:!!b,skipped:b?!!b.skipped:false,
+        total_invest:b?b.totalInvest||0:0,total_payout:b?b.totalPayout||0:0,
+        any_star_hit:rr.starHitLog?!!rr.starHitLog.anyStarHit:false,
+        any_star_top3:rr.starHitLog?!!rr.starHitLog.anyStarTop3:false
+      };
+      supaUpsert('races',row,'prediction_key').then(function(ins){
+        var id=ins&&ins[0]?ins[0].id:null;
+        if(!id){skipped++;next();return;}
+        // 子テーブル削除→再挿入
+        Promise.all([supaDelete('horse_predictions','race_id=eq.'+id),supaDelete('tickets','race_id=eq.'+id),supaDelete('star_hit_logs','race_id=eq.'+id)]).then(function(){
+          var promises=[];
+          // horse_predictions
+          if(p.predictions&&p.predictions.length){
+            var hp=p.predictions.map(function(h){return{race_id:id,rank:h.rank,mark:h.mark||'',horse_name:h.horseName,number:h.number,score:h.score,popularity:h.popularity,odds:h.odds,breakdown:JSON.stringify(h.breakdown||[])};});
+            promises.push(supaInsert('horse_predictions',hp));
+          }
+          // tickets
+          if(b&&b.tickets&&b.tickets.length){
+            var tk=b.tickets.map(function(t){return{race_id:id,bet_type:t.betType,amount:t.amount,is_hit:!!t.isHit,hit_odds:t.hitOdds||0,payout:t.payout||0};});
+            promises.push(supaInsert('tickets',tk));
+          }
+          // star_hit_logs
+          if(rr.starHitLog&&rr.starHitLog.stars&&rr.starHitLog.stars.length){
+            var sl=rr.starHitLog.stars.map(function(s){return{race_id:id,horse_name:s.horseName||s.name,star_score:s.starScore,odds:s.odds,hit:!!(s.inTop2||s.hit),top3:!!(s.inTop3||s.top3)};});
+            promises.push(supaInsert('star_hit_logs',sl));
+          }
+          return Promise.all(promises);
+        }).then(function(){added++;next();}).catch(function(){skipped++;next();});
+      }).catch(function(){skipped++;next();});
+    }
+    next();
+}
+
+function parseDate(s){
+  // "2/10" → "2026-02-10" (current year assumption)
+  if(!s)return'2026-01-01';
+  if(s.match(/^\d{4}-/))return s;
+  var parts=s.split('/');
+  var m=parseInt(parts[0]),d=parseInt(parts[1]||1);
+  var y=new Date().getFullYear();
+  return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d;
+}
+
+function handleFileInput(e){var f=e.target.files[0];if(f)importJSON(f);e.target.value='';}
+function setupDragDrop(){var o=document.getElementById('drag-overlay');document.addEventListener('dragover',function(e){e.preventDefault();o.style.display='';});document.addEventListener('dragleave',function(e){if(!e.relatedTarget)o.style.display='none';});document.addEventListener('drop',function(e){e.preventDefault();o.style.display='none';var f=e.dataTransfer.files[0];if(f)importJSON(f);});}
+
+// ── UI ──
+function showToast(m,t){var c=document.getElementById('toast-container'),d=document.createElement('div');d.className='toast toast-'+t;d.textContent=m;c.appendChild(d);setTimeout(function(){d.remove();},4000);}
+function showProgress(c,t){var el=document.getElementById('progress-el');if(!el){el=document.createElement('div');el.id='progress-el';el.className='progress-bar';el.innerHTML='<div id="progress-text"></div><div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>';document.getElementById('toast-container').appendChild(el);}document.getElementById('progress-text').textContent='インポート中 '+c+'/'+t;document.getElementById('progress-fill').style.width=(c/t*100)+'%';}
+function hideProgress(){var el=document.getElementById('progress-el');if(el)el.remove();}
+function fmt(n){return(n||0).toLocaleString('ja-JP');}function fmtYen(n){return'\u00A5'+fmt(n);}function fmtPct(n){return n==null?'\u2014':n.toFixed(1)+'%';}
+function esc(s){var d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+
+function renderNav(){document.getElementById('nav-tabs').innerHTML=TABS.map(function(t){return'<button class="nav-btn '+(t.id===currentView?'active':'')+'" onclick="switchView(\''+t.id+'\')">'+t.label+'</button>';}).join('');}
+function switchView(id){currentView=id;renderNav();renderView();}
+function updateMonthFilter(){var ms=[];allRaces.forEach(function(r){var m=r.date?r.date.slice(0,7):'';if(m&&ms.indexOf(m)<0)ms.push(m);});ms.sort();document.getElementById('month-filter').innerHTML='<option value="">全期間</option>'+ms.map(function(m){return'<option value="'+m+'"'+(m===selectedMonth?' selected':'')+'>'+m+'</option>';}).join('');}
+function handleMonthFilter(){selectedMonth=document.getElementById('month-filter').value||null;renderView();}
+function destroyCharts(){for(var k in charts){charts[k].destroy();}charts={};}
+function makeChart(id,cfg){if(charts[id])charts[id].destroy();var ctx=document.getElementById(id);if(!ctx)return;ctx=ctx.getContext('2d');Chart.defaults.color='rgba(26,29,31,0.45)';Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;Chart.defaults.font.size=11;charts[id]=new Chart(ctx,cfg);}
+function scl(yf){return{x:{grid:{color:'rgba(0,0,0,.04)',drawBorder:false},ticks:{maxRotation:0,padding:8}},y:{grid:{color:'rgba(0,0,0,.04)',drawBorder:false},ticks:{padding:8,callback:yf||function(v){return(v/1000).toFixed(0)+'k'}}}};}
+var tipStyle={backgroundColor:'#1A1D1F',titleColor:'#fff',bodyColor:'#fff',cornerRadius:8};
+
+function renderView(){
+  destroyCharts();
+  var filtered=selectedMonth?allRaces.filter(function(r){return r.date&&r.date.indexOf(selectedMonth)===0;}):allRaces;
+  var m=document.getElementById('main-content');
+  if(!allRaces.length){m.innerHTML='<div class="empty"><div class="empty-title">データがありません</div><div class="empty-desc">brからエクスポートしたJSONを<br>ドラッグ＆ドロップまたはインポートで読み込み</div></div>';return;}
+  if(currentView==='dashboard')renderDashboard(filtered);
+  else if(currentView==='daily')renderDaily(filtered);
+  else if(currentView==='monthly')renderMonthly(filtered);
+  else if(currentView==='course')renderCourse(filtered);
+  else if(currentView==='races')renderRaces(filtered);
+  else if(currentView==='prediction')renderPrediction(filtered);
+  else if(currentView==='star')renderStar(filtered);
+  else if(currentView==='score')renderScore(filtered);
+}
+
+// ═══════════════════════════════════
+//  1. 収支概要 (Dashboard)
+// ═══════════════════════════════════
+function renderDashboard(races){
+  var betRaces=races.filter(function(r){return r.has_betting&&!r.skipped;});
+  var tI=0,tR=0,hitCount=0;
+  betRaces.forEach(function(r){tI+=r.total_invest||0;tR+=r.total_payout||0;if(r.total_payout>0)hitCount++;});
+  var profit=tR-tI,roi=tI?(tR/tI)*100:0,hitRate=betRaces.length?(hitCount/betRaces.length)*100:0;
+  var pc=profit>=0;
+  // 累計損益
+  var cum=0,cumData=[];betRaces.sort(function(a,b){return a.date>b.date?1:a.date<b.date?-1:0;});
+  betRaces.forEach(function(r,i){cum+=(r.total_payout||0)-(r.total_invest||0);cumData.push({idx:i+1,profit:cum,date:r.date});});
+  // 日別
+  var dayMap={};betRaces.forEach(function(r){var d=r.date;if(!dayMap[d])dayMap[d]={date:d,invest:0,ret:0};dayMap[d].invest+=r.total_invest||0;dayMap[d].ret+=r.total_payout||0;});
+  var daily=[];for(var dk in dayMap){var dv=dayMap[dk];dv.profit=dv.ret-dv.invest;daily.push(dv);}daily.sort(function(a,b){return a.date>b.date?1:-1;});
+
+  document.getElementById('main-content').innerHTML=
+    '<div class="hero"><div class="hero-label">累計収支</div><div class="hero-value '+(pc?'c-green':'c-red')+'">'+(pc?'+':'')+fmtYen(profit)+'</div><div class="hero-sub"><span class="'+(roi>=100?'c-green':'c-red')+'">回収率 '+roi.toFixed(1)+'%</span>　投資 '+fmtYen(tI)+' → 回収 '+fmtYen(tR)+'</div></div>'+
+    '<div class="stat-strip"><div class="stat-cell"><div class="stat-cell-label">購入レース</div><div class="stat-cell-value">'+betRaces.length+'</div><div class="stat-cell-sub">予想 '+races.length+'R</div></div><div class="stat-cell"><div class="stat-cell-label">的中率</div><div class="stat-cell-value '+(hitRate>0?'c-green':'')+'">'+fmtPct(hitRate)+'</div><div class="stat-cell-sub">'+hitCount+' / '+betRaces.length+'</div></div><div class="stat-cell"><div class="stat-cell-label">投資合計</div><div class="stat-cell-value">'+fmtYen(tI)+'</div></div><div class="stat-cell"><div class="stat-cell-label">回収合計</div><div class="stat-cell-value">'+fmtYen(tR)+'</div></div></div>'+
+    (cumData.length>1?'<div class="card"><div class="card-header"><div class="card-title">累計収支推移</div></div><div class="card-body"><div class="chart-wrap"><canvas id="ch-cum"></canvas></div></div></div>':'')+
+    (daily.length>1?'<div class="card"><div class="card-header"><div class="card-title">日別収支</div></div><div class="card-body"><div class="chart-wrap chart-wrap-sm"><canvas id="ch-day"></canvas></div></div></div>':'');
+
+  if(cumData.length>1)makeChart('ch-cum',{type:'line',data:{labels:cumData.map(function(d){return d.idx}),datasets:[{data:cumData.map(function(d){return d.profit}),borderColor:'#00C805',backgroundColor:'rgba(0,200,5,.06)',fill:true,tension:.35,pointRadius:0,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tipStyle,callbacks:{label:function(c){return fmtYen(c.raw)},title:function(c){return c[0].label+'R目'}}}},scales:scl()}});
+  if(daily.length>1)makeChart('ch-day',{type:'bar',data:{labels:daily.map(function(d){return d.date.slice(5)}),datasets:[{data:daily.map(function(d){return d.profit}),backgroundColor:daily.map(function(d){return d.profit>=0?'rgba(0,200,5,.6)':'rgba(255,59,48,.6)'}),borderRadius:4,maxBarThickness:28}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tipStyle,callbacks:{label:function(c){return fmtYen(c.raw)}}}},scales:scl()}});
+}
+
+// ═══════════════════════════════════
+//  日別収支
+// ═══════════════════════════════════
+function renderDaily(filtered){
+  var betRaces=filtered.filter(function(r){return r.has_betting&&!r.skipped;});
+  var dayMap={};
+  betRaces.forEach(function(r){
+    var d=r.date;if(!dayMap[d])dayMap[d]={date:d,invest:0,ret:0,races:0,hits:0};
+    dayMap[d].invest+=r.total_invest||0;dayMap[d].ret+=r.total_payout||0;dayMap[d].races++;
+    if((r.total_payout||0)>0)dayMap[d].hits++;
+  });
+  var daily=[];for(var k in dayMap){var v=dayMap[k];v.profit=v.ret-v.invest;v.roi=v.invest?(v.ret/v.invest)*100:0;daily.push(v);}
+  daily.sort(function(a,b){return b.date>a.date?-1:b.date<a.date?1:0;}).reverse();
+
+  var rows=daily.map(function(r){return'<tr><td class="bold">'+r.date+'</td><td class="r">'+r.races+'</td><td class="r">'+r.hits+'</td><td class="r">'+fmtYen(r.invest)+'</td><td class="r">'+fmtYen(r.ret)+'</td><td class="r bold '+(r.profit>=0?'c-green':'c-red')+'">'+(r.profit>=0?'+':'')+fmtYen(r.profit)+'</td><td class="r '+(r.roi>=100?'c-green':'c-red')+'">'+r.roi.toFixed(1)+'%</td></tr>';}).join('');
+
+  document.getElementById('main-content').innerHTML=
+    '<div class="card"><div class="card-header"><div class="card-title">日別収支</div></div><div class="card-flush"><table class="tbl"><thead><tr><th>日付</th><th class="r">R数</th><th class="r">的中</th><th class="r">投資</th><th class="r">回収</th><th class="r">損益</th><th class="r">回収率</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
+    (daily.length>1?'<div class="card"><div class="card-header"><div class="card-title">日別損益</div></div><div class="card-body"><div class="chart-wrap chart-wrap-sm"><canvas id="ch-daily"></canvas></div></div></div>':'');
+
+  if(daily.length>1){
+    var sorted=daily.slice().sort(function(a,b){return a.date>b.date?1:-1;});
+    makeChart('ch-daily',{type:'bar',data:{labels:sorted.map(function(d){return d.date.slice(5)}),datasets:[{data:sorted.map(function(d){return d.profit}),backgroundColor:sorted.map(function(d){return d.profit>=0?'rgba(0,200,5,.6)':'rgba(255,59,48,.6)'}),borderRadius:4,maxBarThickness:28}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tipStyle,callbacks:{label:function(c){return fmtYen(c.raw)}}}},scales:scl()}});
+  }
+}
+
+// ═══════════════════════════════════
+//  月別収支
+// ═══════════════════════════════════
+function renderMonthly(filtered){
+  var betRaces=filtered.filter(function(r){return r.has_betting&&!r.skipped;});
+  var monthMap={};
+  betRaces.forEach(function(r){
+    var m=r.date?r.date.slice(0,7):'';if(!m)return;
+    if(!monthMap[m])monthMap[m]={month:m,invest:0,ret:0,races:0,hits:0};
+    monthMap[m].invest+=r.total_invest||0;monthMap[m].ret+=r.total_payout||0;monthMap[m].races++;
+    if((r.total_payout||0)>0)monthMap[m].hits++;
+  });
+  var monthly=[];for(var k in monthMap){var v=monthMap[k];v.profit=v.ret-v.invest;v.roi=v.invest?(v.ret/v.invest)*100:0;monthly.push(v);}
+  monthly.sort(function(a,b){return a.month>b.month?1:-1;});
+
+  var rows=monthly.map(function(r){return'<tr><td class="bold">'+r.month+'</td><td class="r">'+r.races+'</td><td class="r">'+r.hits+'</td><td class="r">'+fmtYen(r.invest)+'</td><td class="r">'+fmtYen(r.ret)+'</td><td class="r bold '+(r.profit>=0?'c-green':'c-red')+'">'+(r.profit>=0?'+':'')+fmtYen(r.profit)+'</td><td class="r '+(r.roi>=100?'c-green':'c-red')+'">'+r.roi.toFixed(1)+'%</td></tr>';}).join('');
+
+  document.getElementById('main-content').innerHTML=
+    '<div class="card"><div class="card-header"><div class="card-title">月別収支</div></div><div class="card-flush"><table class="tbl"><thead><tr><th>月</th><th class="r">R数</th><th class="r">的中</th><th class="r">投資</th><th class="r">回収</th><th class="r">損益</th><th class="r">回収率</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
+    (monthly.length>1?'<div class="card"><div class="card-header"><div class="card-title">月別損益</div></div><div class="card-body"><div class="chart-wrap chart-wrap-sm"><canvas id="ch-monthly"></canvas></div></div></div>':'');
+
+  if(monthly.length>1){
+    makeChart('ch-monthly',{type:'bar',data:{labels:monthly.map(function(m){return m.month.slice(2)}),datasets:[{data:monthly.map(function(m){return m.profit}),backgroundColor:monthly.map(function(m){return m.profit>=0?'rgba(0,200,5,.6)':'rgba(255,59,48,.6)'}),borderRadius:4,maxBarThickness:36}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...tipStyle,callbacks:{label:function(c){return fmtYen(c.raw)}}}},scales:scl()}});
+  }
+}
+
+// ═══════════════════════════════════
+//  競馬場別収支
+// ═══════════════════════════════════
+function renderCourse(filtered){
+  var betRaces=filtered.filter(function(r){return r.has_betting&&!r.skipped;});
+  var cMap={};
+  betRaces.forEach(function(r){
+    var c=r.course||'不明';
+    if(!cMap[c])cMap[c]={course:c,invest:0,ret:0,races:0,hits:0};
+    cMap[c].invest+=r.total_invest||0;cMap[c].ret+=r.total_payout||0;cMap[c].races++;
+    if((r.total_payout||0)>0)cMap[c].hits++;
+  });
+  var courses=[];for(var k in cMap){var v=cMap[k];v.profit=v.ret-v.invest;v.roi=v.invest?(v.ret/v.invest)*100:0;v.hitRate=v.races?(v.hits/v.races)*100:0;courses.push(v);}
+  courses.sort(function(a,b){return b.races-a.races;});
+
+  var rows=courses.map(function(r){return'<tr><td class="bold">'+esc(r.course)+'</td><td class="r">'+r.races+'</td><td class="r">'+r.hits+'</td><td class="r">'+fmtPct(r.hitRate)+'</td><td class="r">'+fmtYen(r.invest)+'</td><td class="r">'+fmtYen(r.ret)+'</td><td class="r bold '+(r.profit>=0?'c-green':'c-red')+'">'+(r.profit>=0?'+':'')+fmtYen(r.profit)+'</td><td class="r '+(r.roi>=100?'c-green':'c-red')+'">'+r.roi.toFixed(1)+'%</td></tr>';}).join('');
+
+  // 損益ランキングチャート
+  var sorted=courses.slice().sort(function(a,b){return b.profit-a.profit;});
+
+  document.getElementById('main-content').innerHTML=
+    '<div class="card"><div class="card-header"><div class="card-title">競馬場別収支</div></div><div class="card-flush"><table class="tbl"><thead><tr><th>場</th><th class="r">R数</th><th class="r">的中</th><th class="r">的中率</th><th class="r">投資</th><th class="r">回収</th><th class="r">損益</th><th class="r">回収率</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
+    (sorted.length>1?'<div class="card"><div class="card-header"><div class="card-title">競馬場別損益</div></div><div class="card-body"><div class="chart-wrap chart-wrap-sm"><canvas id="ch-course"></canvas></div></div></div>':'');
+
+  if(sorted.length>1){
+    makeChart('ch-course',{type:'bar',data:{labels:sorted.map(function(c){return c.course}),datasets:[{data:sorted.map(function(c){return c.profit}),backgroundColor:sorted.map(function(c){return c.profit>=0?'rgba(0,200,5,.6)':'rgba(255,59,48,.6)'}),borderRadius:4,maxBarThickness:40}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{...tipStyle,callbacks:{label:function(c){return fmtYen(c.raw)}}}},scales:{x:{grid:{color:'rgba(0,0,0,.04)',drawBorder:false},ticks:{callback:function(v){return(v/1000).toFixed(0)+'k'}}},y:{grid:{display:false}}}}});
+  }
+}
+
+// ═══════════════════════════════════
+//  2. レース一覧
+// ═══════════════════════════════════
+function renderRaces(filtered){
+  var betRaces=filtered.filter(function(r){return r.has_betting;}).sort(function(a,b){return b.date>a.date?-1:b.date<a.date?1:0;}).reverse();
+  var rows=betRaces.map(function(r){
+    var p=(r.total_payout||0)-(r.total_invest||0);
+    var isHit=r.total_payout>0&&!r.skipped;
+    var isSk=r.skipped;
+    var tickets=r.tickets||[];
+    var hitTk=tickets.filter(function(t){return t.is_hit;});
+    var hitInfo=hitTk.map(function(t){return t.bet_type+' '+t.hit_odds+'倍';}).join(', ');
+    return'<div class="race-row'+(isHit?' hit':'')+(isSk?' skip':'')+'" onclick="openEditor(\''+r.id+'\')" style="cursor:pointer"><div class="race-dot '+(isSk?'skip':isHit?'hit':'miss')+'"></div><div class="race-left"><div class="race-name">'+esc(r.race_name)+(hitInfo?'<span class="hit-badge">'+esc(hitInfo)+'</span>':'')+'</div><div class="race-meta"><span>'+r.date+'</span>'+(r.course?'<span>'+esc(r.course)+'</span>':'')+(r.surface?'<span>'+esc(r.surface)+' '+(r.distance||'')+'m</span>':'')+'<span>'+tickets.length+'点</span>'+(isSk?'<span>SKIP</span>':'')+'</div></div><div class="race-right">'+(isSk?'<div class="race-pnl c-muted">SKIP</div>':'<div class="race-pnl '+(p>=0?'c-green':'c-red')+'">'+(p>=0?'+':'')+fmtYen(p)+'</div><div class="race-detail">'+fmtYen(r.total_invest)+' → '+fmtYen(r.total_payout)+'</div>')+'</div></div>';
+  }).join('');
+  document.getElementById('main-content').innerHTML='<div class="card"><div class="card-header" style="padding-bottom:4px"><div class="card-title">レース一覧 <span class="c-muted" style="font-weight:400;font-size:14px">'+betRaces.length+'件</span></div></div><div class="card-flush">'+rows+'</div></div>';
+}
+
+// ═══════════════════════════════════
+//  3. 予想成績
+// ═══════════════════════════════════
+function renderPrediction(filtered){
+  var withResult=filtered.filter(function(r){return r.result_1st;});
+  var n=withResult.length;if(!n){document.getElementById('main-content').innerHTML='<div class="empty"><div class="empty-title">結果データがありません</div></div>';return;}
+  var h1=0,hu=0,hut=0,ht3=0;
+  withResult.forEach(function(r){if(r.hit_1st)h1++;if(r.hit_umaren)hu++;if(r.hit_umatan)hut++;
+    var hp=r.horse_predictions||[];var honmei=hp.find(function(h){return h.mark==='◎';});
+    if(honmei){var nm=honmei.horse_name;if(nm===r.result_1st||nm===r.result_2nd||nm===r.result_3rd)ht3++;}
+  });
+
+  // マーク別連対率
+  var markStats={};['◎','○','▲','△','☆'].forEach(function(mk){markStats[mk]={total:0,top1:0,top2:0,top3:0};});
+  withResult.forEach(function(r){var hp=r.horse_predictions||[];hp.forEach(function(h){if(!markStats[h.mark])return;markStats[h.mark].total++;if(h.horse_name===r.result_1st)markStats[h.mark].top1++;if(h.horse_name===r.result_1st||h.horse_name===r.result_2nd)markStats[h.mark].top2++;if(h.horse_name===r.result_1st||h.horse_name===r.result_2nd||h.horse_name===r.result_3rd)markStats[h.mark].top3++;});});
+
+  // 場別成績
+  var courseMap={};withResult.forEach(function(r){var c=r.course||'不明';if(!courseMap[c])courseMap[c]={course:c,total:0,hit1st:0,hitUmaren:0};courseMap[c].total++;if(r.hit_1st)courseMap[c].hit1st++;if(r.hit_umaren)courseMap[c].hitUmaren++;});
+  var courses=[];for(var ck in courseMap)courses.push(courseMap[ck]);courses.sort(function(a,b){return b.total-a.total;});
+
+  var markRows=['◎','○','▲','△','☆'].map(function(mk){var s=markStats[mk];return'<tr><td class="bold">'+mk+'</td><td class="r">'+s.total+'</td><td class="r">'+fmtPct(s.total?s.top1/s.total*100:0)+'</td><td class="r">'+fmtPct(s.total?s.top2/s.total*100:0)+'</td><td class="r bold">'+fmtPct(s.total?s.top3/s.total*100:0)+'</td></tr>';}).join('');
+  var courseRows=courses.map(function(c){return'<tr><td class="bold">'+esc(c.course)+'</td><td class="r">'+c.total+'</td><td class="r">'+fmtPct(c.total?c.hit1st/c.total*100:0)+'</td><td class="r">'+fmtPct(c.total?c.hitUmaren/c.total*100:0)+'</td></tr>';}).join('');
+
+  document.getElementById('main-content').innerHTML=
+    '<div class="stat-strip"><div class="stat-cell"><div class="stat-cell-label">結果入力済</div><div class="stat-cell-value">'+n+'R</div></div><div class="stat-cell"><div class="stat-cell-label">◎ 1着率</div><div class="stat-cell-value c-green">'+fmtPct(n?h1/n*100:0)+'</div><div class="stat-cell-sub">'+h1+' / '+n+'</div></div><div class="stat-cell"><div class="stat-cell-label">◎ 複勝率</div><div class="stat-cell-value">'+fmtPct(n?ht3/n*100:0)+'</div><div class="stat-cell-sub">'+ht3+' / '+n+'</div></div><div class="stat-cell"><div class="stat-cell-label">馬連的中率</div><div class="stat-cell-value">'+fmtPct(n?hu/n*100:0)+'</div><div class="stat-cell-sub">'+hu+' / '+n+'</div></div></div>'+
+    '<div class="card"><div class="card-header"><div class="card-title">マーク別成績</div></div><div class="card-flush"><table class="tbl"><thead><tr><th>印</th><th class="r">頭数</th><th class="r">勝率</th><th class="r">連対率</th><th class="r">複勝率</th></tr></thead><tbody>'+markRows+'</tbody></table></div></div>'+
+    '<div class="card"><div class="card-header"><div class="card-title">競馬場別</div></div><div class="card-flush"><table class="tbl"><thead><tr><th>場</th><th class="r">R数</th><th class="r">◎1着率</th><th class="r">馬連率</th></tr></thead><tbody>'+courseRows+'</tbody></table></div></div>';
+}
+
+// ═══════════════════════════════════
+//  4. ☆穴馬分析
+// ═══════════════════════════════════
+function renderStar(filtered){
+  var withResult=filtered.filter(function(r){return r.result_1st;});
+  var allStars=[];var starRaces=0;
+  withResult.forEach(function(r){
+    var logs=r.star_hit_logs||[];
+    if(logs.length)starRaces++;
+    logs.forEach(function(s){allStars.push({race:r.race_name,date:r.date,name:s.horse_name,score:s.star_score,odds:s.odds,hit:s.hit,top3:s.top3});});
+  });
+  var total=allStars.length,hits=allStars.filter(function(s){return s.hit;}).length,top3s=allStars.filter(function(s){return s.top3;}).length;
+
+  var hitList=allStars.filter(function(s){return s.hit||s.top3;}).sort(function(a,b){return b.date>a.date?-1:b.date<a.date?1:0;}).reverse();
+  var hitRows=hitList.map(function(s){return'<tr><td>'+s.date+'</td><td class="bold">'+esc(s.name)+'</td><td class="r">'+esc(s.race)+'</td><td class="r">'+(s.score||'-')+'</td><td class="r">'+(s.odds||'-')+'倍</td><td class="r">'+(s.hit?'<span class="c-green bold">連対</span>':s.top3?'<span class="c-green">3着内</span>':'')+'</td></tr>';}).join('');
+
+  document.getElementById('main-content').innerHTML=
+    '<div class="stat-strip"><div class="stat-cell"><div class="stat-cell-label">☆候補数</div><div class="stat-cell-value">'+total+'</div><div class="stat-cell-sub">'+starRaces+'R中</div></div><div class="stat-cell"><div class="stat-cell-label">☆連対率</div><div class="stat-cell-value '+(hits>0?'c-green':'')+'">'+fmtPct(total?hits/total*100:0)+'</div><div class="stat-cell-sub">'+hits+' / '+total+'</div></div><div class="stat-cell"><div class="stat-cell-label">☆複勝率</div><div class="stat-cell-value">'+fmtPct(total?top3s/total*100:0)+'</div><div class="stat-cell-sub">'+top3s+' / '+total+'</div></div></div>'+
+    (hitList.length?'<div class="card"><div class="card-header"><div class="card-title">☆好走一覧</div></div><div class="card-flush"><table class="tbl"><thead><tr><th>日付</th><th>馬名</th><th class="r">レース</th><th class="r">スコア</th><th class="r">オッズ</th><th class="r">結果</th></tr></thead><tbody>'+hitRows+'</tbody></table></div></div>':'<div class="card"><div class="card-body" style="text-align:center;color:var(--text-sub)">☆が好走したレースはまだありません</div></div>');
+}
+
+// ═══════════════════════════════════
+//  5. スコア分析
+// ═══════════════════════════════════
+function renderScore(filtered){
+  var withResult=filtered.filter(function(r){return r.result_1st&&r.horse_predictions&&r.horse_predictions.length;});
+  if(!withResult.length){document.getElementById('main-content').innerHTML='<div class="empty"><div class="empty-title">スコアデータがありません</div></div>';return;}
+
+  // ラベル別の好走貢献度
+  var labelMap={};
+  withResult.forEach(function(r){
+    var hp=r.horse_predictions||[];
+    hp.forEach(function(h){
+      var isTop3=(h.horse_name===r.result_1st||h.horse_name===r.result_2nd||h.horse_name===r.result_3rd);
+      var bd=[];try{bd=typeof h.breakdown==='string'?JSON.parse(h.breakdown):h.breakdown||[];}catch(e){}
+      bd.forEach(function(b){
+        if(!b.label)return;
+        if(!labelMap[b.label])labelMap[b.label]={label:b.label,total:0,top3:0,totalPts:0,top3Pts:0,color:b.color||'blue'};
+        labelMap[b.label].total++;
+        labelMap[b.label].totalPts+=b.points||0;
+        if(isTop3){labelMap[b.label].top3++;labelMap[b.label].top3Pts+=b.points||0;}
+      });
+    });
+  });
+  var labels=[];for(var lk in labelMap){var lv=labelMap[lk];lv.top3Rate=lv.total?lv.top3/lv.total*100:0;lv.avgPts=lv.total?lv.totalPts/lv.total:0;labels.push(lv);}
+  labels.sort(function(a,b){return b.top3Rate-a.top3Rate;});
+  // 出現5回以上のみ
+  var filtered5=labels.filter(function(l){return l.total>=5;});
+
+  // 的中vs不的中のスコア差
+  var hitScores=[],missScores=[];
+  withResult.forEach(function(r){
+    var hp=r.horse_predictions||[];
+    var honmei=hp.find(function(h){return h.mark==='◎';});
+    if(!honmei)return;
+    if(r.hit_1st)hitScores.push(honmei.score);
+    else missScores.push(honmei.score);
+  });
+  var hitAvg=hitScores.length?hitScores.reduce(function(s,v){return s+v;},0)/hitScores.length:0;
+  var missAvg=missScores.length?missScores.reduce(function(s,v){return s+v;},0)/missScores.length:0;
+
+  var colorMap={blue:'#3B82F6',green:'#00C805',orange:'#F59E0B',red:'#FF3B30',purple:'#A855F7'};
+  var labelRows=filtered5.slice(0,25).map(function(l){var c=colorMap[l.color]||'var(--text)';return'<tr><td class="bold" style="color:'+c+'">'+esc(l.label)+'</td><td class="r">'+l.total+'</td><td class="r">'+l.top3+'</td><td class="r bold '+(l.top3Rate>=30?'c-green':'')+'">'+fmtPct(l.top3Rate)+'</td><td class="r">'+l.avgPts.toFixed(1)+'pt</td></tr>';}).join('');
+
+  document.getElementById('main-content').innerHTML=
+    '<div class="compare-grid"><div class="compare-cell"><div class="compare-label">◎1着時の平均スコア</div><div class="compare-value c-green">'+(hitAvg?hitAvg.toFixed(1):'\u2014')+'</div><div class="compare-sub">'+hitScores.length+'レース</div></div><div class="compare-cell"><div class="compare-label">◎不的中時の平均スコア</div><div class="compare-value c-red">'+(missAvg?missAvg.toFixed(1):'\u2014')+'</div><div class="compare-sub">'+missScores.length+'レース</div></div></div>'+
+    (filtered5.length?'<div class="card"><div class="card-header"><div class="card-title">ラベル別 好走貢献度（出現5回以上）</div></div><div class="card-flush"><table class="tbl"><thead><tr><th>ラベル</th><th class="r">出現</th><th class="r">3着内</th><th class="r">好走率</th><th class="r">平均pt</th></tr></thead><tbody>'+labelRows+'</tbody></table></div></div>':'');
+}
+
+// ═══════════════════════════════════
+//  RACE EDITOR
+// ═══════════════════════════════════
+var editRace=null,editTickets=[];
+
+function openEditor(raceId){
+  editRace=allRaces.find(function(r){return r.id===raceId;});
+  if(!editRace)return;
+  editTickets=(editRace.tickets||[]).map(function(t,i){return{_idx:i,id:t.id,bet_type:t.bet_type||'馬連',amount:t.amount||0,is_hit:!!t.is_hit,hit_odds:t.hit_odds||0,payout:t.payout||0};});
+  renderEditor();
+}
+
+function renderEditor(){
+  var r=editRace;
+  var mc=document.getElementById('modal-container');
+  mc.innerHTML='<div class="modal-overlay" onclick="closeEditor(event)"><div class="modal" onclick="event.stopPropagation()">'+
+    '<div class="modal-title">'+esc(r.race_name)+'</div>'+
+    '<div class="modal-sub">'+r.date+(r.course?' '+r.course:'')+(r.surface?' '+r.surface:'')+(r.distance?' '+r.distance+'m':'')+'</div>'+
+    '<div class="modal-section">買い目</div>'+
+    '<div id="editor-tickets">'+editTickets.map(function(t,i){return renderTicketRow(t,i);}).join('')+'</div>'+
+    '<button class="modal-btn-add" onclick="addTicket()">買い目を追加</button>'+
+    '<div class="modal-section">収支サマリ</div>'+
+    '<div class="modal-row"><label>投資合計</label><div id="editor-invest" style="font-size:15px;font-weight:700">'+fmtYen(calcInvest())+'</div></div>'+
+    '<div class="modal-row"><label>払戻合計</label><div id="editor-payout" style="font-size:15px;font-weight:700">'+fmtYen(calcPayout())+'</div></div>'+
+    '<div class="modal-actions"><button class="modal-btn-cancel" onclick="closeEditor()">キャンセル</button><button class="modal-btn-save" onclick="saveEditor()">保存</button></div>'+
+    '</div></div>';
+}
+
+function renderTicketRow(t,i){
+  return'<div class="modal-ticket" id="tk-'+i+'">'+
+    '<div class="modal-ticket-header"><div class="modal-ticket-title">#'+(i+1)+'</div><button class="modal-ticket-del" onclick="deleteTicket('+i+')">削除</button></div>'+
+    '<div class="modal-row"><label>券種</label><select class="modal-input" style="flex:1" onchange="editTickets['+i+'].bet_type=this.value">'+
+    ['馬連','馬単','3連複','単勝','複勝','ワイド'].map(function(bt){return'<option'+(t.bet_type===bt?' selected':'')+'>'+bt+'</option>';}).join('')+'</select></div>'+
+    '<div class="modal-row"><label>金額</label><input type="number" class="modal-input modal-input-sm" value="'+t.amount+'" onchange="updateTicketAmount('+i+',this.value)"> 円</div>'+
+    '<div class="modal-row"><label>的中</label><input type="checkbox" class="modal-check"'+(t.is_hit?' checked':'')+' onchange="updateTicketHit('+i+',this.checked)">'+
+    '<label style="min-width:auto;margin-left:12px">オッズ</label><input type="number" step="0.1" class="modal-input modal-input-sm" value="'+t.hit_odds+'" onchange="updateTicketOdds('+i+',this.value)"></div>'+
+    '</div>';
+}
+
+function addTicket(){
+  editTickets.push({_idx:editTickets.length,id:null,bet_type:'馬連',amount:100,is_hit:false,hit_odds:0,payout:0});
+  renderEditor();
+}
+function deleteTicket(i){editTickets.splice(i,1);renderEditor();}
+function updateTicketAmount(i,v){editTickets[i].amount=parseInt(v)||0;updateSummary();}
+function updateTicketHit(i,checked){editTickets[i].is_hit=checked;if(!checked){editTickets[i].hit_odds=0;}recalcPayout(i);renderEditor();}
+function updateTicketOdds(i,v){editTickets[i].hit_odds=parseFloat(v)||0;recalcPayout(i);updateSummary();}
+function recalcPayout(i){var t=editTickets[i];t.payout=t.is_hit?Math.round(t.hit_odds*t.amount):0;}
+function calcInvest(){var s=0;editTickets.forEach(function(t){s+=t.amount;});return s;}
+function calcPayout(){var s=0;editTickets.forEach(function(t){s+=t.payout;});return s;}
+function updateSummary(){
+  var ei=document.getElementById('editor-invest');
+  var ep=document.getElementById('editor-payout');
+  if(ei)ei.textContent=fmtYen(calcInvest());
+  if(ep)ep.textContent=fmtYen(calcPayout());
+}
+
+function closeEditor(e){
+  if(e&&e.target!==e.currentTarget)return;
+  document.getElementById('modal-container').innerHTML='';
+  editRace=null;editTickets=[];
+}
+
+function saveEditor(){
+  if(!editRace)return;
+  var raceId=editRace.id;
+  var totalInvest=calcInvest();
+  var totalPayout=calcPayout();
+  // Update race totals
+  supaFetch('races?id=eq.'+raceId,{method:'PATCH',body:JSON.stringify({total_invest:totalInvest,total_payout:totalPayout,has_betting:true})}).then(function(){
+    // Delete old tickets, insert new
+    return supaDelete('tickets','race_id=eq.'+raceId);
+  }).then(function(){
+    if(!editTickets.length)return;
+    var rows=editTickets.map(function(t){return{race_id:raceId,bet_type:t.bet_type,amount:t.amount,is_hit:t.is_hit,hit_odds:t.hit_odds,payout:t.payout};});
+    return supaInsert('tickets',rows);
+  }).then(function(){
+    showToast('保存しました','success');
+    closeEditor();
+    loadAllData();
+  }).catch(function(e){
+    showToast('保存失敗: '+e.message,'error');
+  });
+}
+</script>
+</body>
+</html>
