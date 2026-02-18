@@ -12,15 +12,15 @@
 *{box-sizing:border-box;margin:0;padding:0}html{-webkit-font-smoothing:antialiased}body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
 ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 .header{padding:0;background:var(--dark);position:sticky;top:0;z-index:50}
-.header-top{height:48px;padding:0 20px;display:flex;align-items:center;justify-content:space-between}
-.logo{font-size:22px;font-weight:900;color:var(--lime);letter-spacing:-.03em}
-.header-actions{display:flex;align-items:center;gap:8px}
-.nav-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 20px 10px}
+.header-top{height:44px;padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:20px;font-weight:900;color:var(--lime);letter-spacing:-.03em}
+.header-actions{display:flex;align-items:center;gap:6px}
+.nav-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 16px 8px}
 .nav-wrap::-webkit-scrollbar{display:none}
-.nav{display:flex;gap:2px;white-space:nowrap}.nav-btn{background:none;border:none;color:var(--dark-text-sub);font-size:13px;font-weight:500;padding:6px 14px;border-radius:var(--radius-pill);cursor:pointer;font-family:var(--font);flex-shrink:0}.nav-btn:hover{color:#fff}.nav-btn.active{color:#fff;background:rgba(255,255,255,.12);font-weight:600}
-.month-select{background:rgba(255,255,255,.1);color:var(--dark-text-sub);border:1px solid rgba(255,255,255,.15);border-radius:var(--radius-pill);padding:6px 14px;font-size:13px;font-family:var(--font);font-weight:500;cursor:pointer;outline:none}.month-select option{background:var(--dark);color:#fff}
-.btn-primary{background:var(--lime);color:var(--dark);border:none;padding:8px 20px;border-radius:var(--radius-pill);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font)}.btn-primary:hover{background:var(--lime-hover)}
-.btn-icon{background:none;border:1px solid rgba(255,255,255,.2);color:var(--dark-text-sub);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}.btn-icon:hover{border-color:rgba(255,255,255,.4)}
+.nav{display:inline-flex;gap:4px;white-space:nowrap;min-width:max-content}.nav-btn{background:none;border:none;color:var(--dark-text-sub);font-size:12px;font-weight:500;padding:5px 10px;border-radius:var(--radius-pill);cursor:pointer;font-family:var(--font);flex-shrink:0;white-space:nowrap}.nav-btn:hover{color:#fff}.nav-btn.active{color:#fff;background:rgba(255,255,255,.12);font-weight:600}
+.month-select{background:rgba(255,255,255,.1);color:var(--dark-text-sub);border:1px solid rgba(255,255,255,.15);border-radius:var(--radius-pill);padding:4px 10px;font-size:11px;font-family:var(--font);font-weight:500;cursor:pointer;outline:none}.month-select option{background:var(--dark);color:#fff}
+.btn-primary{background:var(--lime);color:var(--dark);border:none;padding:5px 14px;border-radius:var(--radius-pill);font-size:11px;font-weight:700;cursor:pointer;font-family:var(--font)}.btn-primary:hover{background:var(--lime-hover)}
+.btn-icon{background:none;border:1px solid rgba(255,255,255,.2);color:var(--dark-text-sub);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center}.btn-icon:hover{border-color:rgba(255,255,255,.4)}
 main{max-width:1000px;margin:0 auto;padding:32px 28px 64px}
 .hero{margin-bottom:28px}.hero-label{font-size:13px;color:var(--text-sub);font-weight:600;margin-bottom:2px}.hero-value{font-size:52px;font-weight:900;letter-spacing:-.035em;line-height:1.05}.hero-sub{font-size:15px;font-weight:500;margin-top:8px;color:var(--text)}
 .stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:24px}
